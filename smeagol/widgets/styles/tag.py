@@ -335,14 +335,15 @@ class Tag:
     #     return ''.join(utils.alternate_yield(
     #         [_text, self._decode_param], string.split('$'), *options))
 
-    def _decode(self, param, obj, node=None, page=None, middle_mouse=False):
+    def _decode(self, param, obj, components=None, html=None, page=None, middle_mouse=False):
         text = obj if isinstance(obj, str) else obj.stringify(skip='error')
         dictionary, param = self._extract('dictionary', param)
         grammar, param = self._extract('grammar', param)
         param, _arg = utils.try_split(param, ':')
         match param:
             case 'node':
-                value = node
+                value = ''.join([html(elt, components)
+                                for elt in obj]) if html and components else ''
             case 'text':
                 value = text
             case 'lookup':

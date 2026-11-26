@@ -58,7 +58,6 @@ class Template:
         self.started = self.templates.started
         self.hierarchy = []
         self._level = -1
-        self.number_of_lines = 0
         self.components = components or Components()
 
     def __getattr__(self, attr):
@@ -112,7 +111,6 @@ class Template:
         return self.types(tag)(obj, components, tag)
 
     def interlinear(self, obj, components, tag):
-        end = ''
         number_of_lines = 0
         text = []
         self.started.update(tag.start)
@@ -122,25 +120,17 @@ class Template:
                 elt = elt.replace('\n', ' ')
             text.extend(utils.intersperse('***', elt.split(' ')))
         number_of_lines += 1
-        for elt in text:
-            pass
-            # print('=================')
-            # print(f'*{elt}*', type(elt))
-            # print('-----------')
-            # print(self._html(elt, components))
         html = ''.join([self._html(elt, components) for elt in text])
         text = [f'{tag.interlinear.start}{elt}{tag.interlinear.end}' for elt in html.split('***')]
         zipped = zip(*batched(text, len(text) // number_of_lines))
         text = ''.join([tag.start + ''.join(e) + tag.end for e in zipped])
-        return f'{tag.open}{text}{end}{tag.close}'
+        return f'{tag.open}{text}{tag.close}'
 
     def replace_param(self, obj, components, tag):
         # _, language_code = (utils.try_split(
         #     obj.name, '@')) if tag.language else (None, None)
         node = Node()
-        node_ = ''.join([self._html(elt, components)
-                                for elt in obj]) if self._html and components else ''
-        items = [obj, node_, self.templates.page]
+        items = [obj, components, self._html, self.templates.page]
         try:
             node.add(tag.decode_param(items))
         except (IndexError, ValueError):  # usually a broken link
