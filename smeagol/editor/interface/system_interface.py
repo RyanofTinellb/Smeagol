@@ -16,8 +16,8 @@ from smeagol.widgets.styles.styles import Styles
 
 
 def custFil(elt):
-    # return elt['l'] == 'High Lulani' and elt['t'].endswith('ju')
-    return elt['l'] == 'High Lulani' and 'derived' not in elt['p'] and 'proper' not in elt['p'] and len(elt['t'].replace('-', '')) > 5 and ' ' not in elt['t']
+    return elt['l'] == 'High Lulani' and elt['t'].endswith('ju')
+    # return elt['l'] == 'High Lulani' and 'derived' not in elt['p'] and 'proper' not in elt['p'] and len(elt['t'].replace('-', '')) > 5 and ' ' not in elt['t']
 
 class SystemInterface:
     def __init__(self, filename='', server=True):
@@ -31,19 +31,19 @@ class SystemInterface:
         self.open_site()
         self.serialer = SerialNumberer()
         self.start_server(server)
-    
+
     def create_repo(self, filename):
         while filename and len(filename) > 2:
             try:
                 return Repo(filename)
             except InvalidGitRepositoryError:
                 filename = os.path.split(filename)[0].removesuffix('/')
-    
+
     def pull_repo(self):
         with utils.ignored(GitCommandError):
             self.repo.remote(name='origin').pull()
             print('Pulling', self.repo.index.path)
-    
+
     def push_repo(self, message=None):
         if message:
             self.repo.git.add(all=True)
@@ -122,7 +122,7 @@ class SystemInterface:
     @port.setter
     def port(self, value):
         self.config['port'] = value
-        
+
 
     def copy_all(self):
         fs.copy_all(self.files)
@@ -194,7 +194,7 @@ class SystemInterface:
         if copy_all:
             self.copy_all()
         return (filename, True)
-    
+
     def sort_dictionary(self):
         with utils.ignored(KeyError):
             lex = self.site.entries.entries['children']['The Tinellbian Languages Dictionary']['children']['lex']['children']

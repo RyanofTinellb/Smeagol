@@ -150,7 +150,7 @@ class StyledTextbox(BaseTextbox):
             self.default_ime = self.styles.imes.get(default.ime, {})
 
     def anchor_bind(self, name, style):
-        def follow_link(event, follower=self._link_follower, name=name, param=style.param):
+        def follow_link(_event, follower=self._link_follower, name=name, _param=style.param):
             text = self.get(*self.tag_prevrange(name, tk.CURRENT + '+1c'))
             _, style.language_code = (utils.try_split(
                 name, '@')) if style.language else (None, None)

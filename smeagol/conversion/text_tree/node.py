@@ -1,11 +1,22 @@
 from typing import Self
 
+def pprint(child, lvl):
+    try:
+        child.pprint(lvl)
+    except AttributeError:
+        text = child.replace('\n', '\\n')
+        print(' ' * lvl + f'"{text}"')
+
 
 class Node:
-    def __init__(self, parent: Self = None, name: str = '') -> None:
+    def __init__(self, parent: Self = None, name: str = '',
+                    children: list[str|Self] = None) -> None:
         self.parent = parent
         self.name = name
-        self.children = []
+        self.children = children or []
+
+    def split(self, sep):
+        return [type(self)(self.parent, self.name, [n]) for n in self.children[0].split(sep)]
 
     @property
     def open_tag(self):
@@ -62,12 +73,4 @@ class Node:
     def pprint(self, lvl=0):
         print(' ' * lvl + self.name.replace('\n', '\\n'))
         for child in self.children:
-            self._pprint(child, lvl+2)
-
-    @staticmethod
-    def _pprint(child, lvl):
-        try:
-            child.pprint(lvl)
-        except AttributeError:
-            text = child.replace('\n', '\\n')
-            print(' ' * lvl + f'"{text}"')
+            pprint(child, lvl+2)

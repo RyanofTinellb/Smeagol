@@ -56,6 +56,9 @@ def alternate(functions: Iterable, obj: Iterable):
     for f, x in zip(itertools.cycle(functions), obj):
         f(x)
 
+def intersperse(delimiter, seq):
+    return itertools.islice(itertools.chain.from_iterable(
+            zip(itertools.repeat(delimiter), seq)), 1, None)
 
 def alternate_yield(functions: Iterable, obj: Iterable, *args, **kwargs):
     for f, x in zip(itertools.cycle(functions), obj):

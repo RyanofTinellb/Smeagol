@@ -34,31 +34,32 @@ class TemplateStore:
             contents = self._get_from('special', item)
             self._contents.update(site, contents)
             try:
-                yield item, self.main.html
+                yield item, self.main.html()
             except KeyError as e:
                 raise KeyError(f'Unable to save {item}') from e
 
     def __getattr__(self, attr):
         match attr:
             case 'main' | 'entry':
-                return self._cached(attr)
+                value = self._cached(attr)
             case 'page':
-                return self._contents.page
+                value = self._contents.page
             case 'contents':
-                return self._contents.contents
+                value = self._contents.contents
             case 'entry_title':
-                return self._contents.page.title
+                value = self._contents.page.title
             case 'title':
-                return self._contents.contents.title
+                value = self._contents.contents.title
             case 'sections' | 'special':
-                return self._cache[attr]
+                value = self._cache[attr]
             case _default:
                 try:
-                    return super().__getattr__(attr)
+                    value = super().__getattr__(attr)
                 except AttributeError as e:
                     name = type(self).__name__
                     raise AttributeError(
                         f"'{name}' object has no attribute '{attr}'") from e
+        return value
 
     def __setattr__(self, attr, value):
         match attr:
@@ -105,7 +106,7 @@ class TemplateStore:
 
     def html(self, entry):
         self._contents.update(entry, self.entry)
-        return self.main.html
+        return self.main.html()
 
     @property
     def items(self):

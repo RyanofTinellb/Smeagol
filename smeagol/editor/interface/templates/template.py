@@ -1,4 +1,5 @@
 import re
+from itertools import batched
 from dataclasses import dataclass
 from datetime import datetime as dt
 from typing import Self, Optional
@@ -48,16 +49,31 @@ def cell(text, index, final):
 class Template:
     def __init__(self, text: TextTree, title: TextTree, styles: Styles,
                  templates: TemplateStore, components: Components = None):
-        self.text = text
-        self.title = title
+        self.texts = {
+            'text': text,
+            'title': title
+        }
         self.styles = styles or templates.styles
         self.templates = templates
         self.started = self.templates.started
         self.hierarchy = []
         self._level = -1
+        self.number_of_lines = 0
         self.components = components or Components()
 
-    @property
+    def __getattr__(self, attr):
+        match attr:
+            case 'text' | 'title':
+                value = self.texts.get(attr)
+            case _default:
+                try:
+                    return super().__getattr__(attr)
+                except AttributeError as e:
+                    name = type(self).__name__
+                    raise AttributeError(f"'{name}' object has no attribute '{attr}'") from e
+        return value
+
+    # @property
     def html(self):
         html = ''.join([self._html(elt, self.components) for elt in self.text])
         html += ''.join(reversed(self.hierarchy))
@@ -72,7 +88,8 @@ class Template:
             tag = self.styles[obj.name]
         except KeyError as e:
             raise KeyError(f'Tag {obj.name} does not exist') from e
-        return self.section(obj, components, tag)
+        section = self.section(obj, components, tag)
+        return section
 
     def section(self, obj, components, tag):
         composition = self.compose(obj, components, tag)
@@ -88,11 +105,42 @@ class Template:
         self.hierarchy.append(tag.hierarchy.end)
         return ''.join([prequel, composition])
 
+    def compose(self, obj, components, tag):
+        components = components.new(tag)
+        if tag.param and tag.type != 'toc':
+            return self.replace_param(obj, components, tag)
+        return self.types(tag)(obj, components, tag)
+
+    def interlinear(self, obj, components, tag):
+        end = ''
+        number_of_lines = 0
+        text = []
+        self.started.update(tag.start)
+        for elt in obj:
+            if isinstance(elt, str):
+                number_of_lines += elt.endswith('\n')
+                elt = elt.replace('\n', ' ')
+            text.extend(utils.intersperse('***', elt.split(' ')))
+        number_of_lines += 1
+        for elt in text:
+            pass
+            # print('=================')
+            # print(f'*{elt}*', type(elt))
+            # print('-----------')
+            # print(self._html(elt, components))
+        html = ''.join([self._html(elt, components) for elt in text])
+        text = [f'{tag.interlinear.start}{elt}{tag.interlinear.end}' for elt in html.split('***')]
+        zipped = zip(*batched(text, len(text) // number_of_lines))
+        text = ''.join([tag.start + ''.join(e) + tag.end for e in zipped])
+        return f'{tag.open}{text}{end}{tag.close}'
+
     def replace_param(self, obj, components, tag):
         # _, language_code = (utils.try_split(
         #     obj.name, '@')) if tag.language else (None, None)
         node = Node()
-        items = [obj, components, self._html, self.templates.page]
+        node_ = ''.join([self._html(elt, components)
+                                for elt in obj]) if self._html and components else ''
+        items = [obj, node_, self.templates.page]
         try:
             node.add(tag.decode_param(items))
         except (IndexError, ValueError):  # usually a broken link
@@ -101,29 +149,23 @@ class Template:
             raise TypeError(obj, tag.param) from e
         return self.types(tag)(node, components, tag)
 
-    def compose(self, obj, components, tag):
-        components = components.new(tag)
-        if tag.param and tag.type != 'toc':
-            return self.replace_param(obj, components, tag)
-        return self.types(tag)(obj, components, tag)
-
-    # pylint: disable=R0911
     def data(self, obj: Node, components: Components, *_tag):
         match obj.first_child:
             case 'contents':
-                return self.contents(components)
+                data = self.contents(components)
             case 'name':
-                return utils.buy_caps(self.templates.page.name)
+                data = utils.buy_caps(self.templates.page.name)
             case 'year':
-                return str(dt.now().year)
+                data = str(dt.now().year)
             case 'entry-title':
-                return self.templates.entry_title
+                data = self.templates.entry_title
             case 'title':
-                return ''.join([self._html(elt, self.components) for elt in self.templates.title])
+                data = ''.join([self._html(elt, self.components) for elt in self.templates.title])
             case 'root':
-                return self.templates.page.root.name
+                data = self.templates.page.root.name
             case other:
-                return self._data(other)
+                data = self._data(other)
+        return data
 
     def _data(self, obj: str):
         function, parameter = utils.try_split(obj, '|')
@@ -218,7 +260,7 @@ class Template:
         try:
             if name == 'mini-nav':
                 pass # break
-            return template.html
+            return template.html()
         except KeyError as e:
             raise KeyError(f'Template {name} is missing a tag') from e
 
@@ -243,7 +285,7 @@ class Template:
         styles = self.templates.styles
         template = type(self)(text, title, styles, self.templates, components)
         try:
-            return template.html
+            return template.html()
         except KeyError as e:
             raise KeyError(f'Unable to generate html from entry <{
                            self.templates.page.name}>') from e

@@ -104,6 +104,7 @@ import re
 
 from smeagol.utilities import utils
 from smeagol.widgets.styles.hierarchy import Hierarchy
+from smeagol.widgets.styles.interlinear import Interlinear
 
 
 def increment_opener(string, level):
@@ -128,7 +129,9 @@ def decode(type_, name):
         elt_ = type_
     if elt_ == class_:
         class_ = ''
-    return elt_, class_, id_
+    return {'elt_': elt_,
+            'class_': class_,
+            'id_': id_}
 
 
 def _text(text, *_args, **_kwargs):
@@ -147,8 +150,9 @@ class Tag:
     def __init__(self, name, tags=None, links: dict = None, copy=False):
         self.tags = {'type': tags} if isinstance(tags, str) else (tags or {})
         self.hierarchy = Hierarchy(self.tags.pop('hierarchy', {}))
+        self.interlinear = Interlinear(self.tags.pop('interlinear', {}))
         self.name = name
-        self.elt_, self.class_, self.id_ = decode(self.type, name)
+        self.attributes = decode(self.type, name)
         self.language_code = ''
         self.links = links if copy else links[self.category] if self.category else ''
 
@@ -156,6 +160,8 @@ class Tag:
         if attr in ('category', 'link'):
             with utils.ignored(AttributeError):
                 return self.tags.get('param', {}).get(attr, '')
+        if attr in ['elt_', 'class_', 'id_']:
+            return self.attributes.get(attr)
         try:
             return self.tags[attr]
         except KeyError:
@@ -167,7 +173,9 @@ class Tag:
 
     def defaults(self, attr):
         match attr:
-            case 'type' | 'language' | 'repeat' | 'keep_tags' | 'sep' | 'prequel' | 'sequel' | 'category':
+            case 'type' | 'language' | 'repeat' | 'keep_tags':
+                value = ''
+            case 'sep' | 'prequel' | 'sequel' | 'category':
                 value = ''
             case 'pipe':
                 value = '">' if self.type in ('anchor', 'heading') else '|'
@@ -217,12 +225,12 @@ class Tag:
         default = ' id="$grammar(text)$|$node$' if self.type == 'heading' else ''
         param = self.tags.get('param', default)
         return param if isinstance(param, str) else param.get('string', default)
-    
+
     @property
     def link(self):
         param = self.tags.get('param', {})
         return '' if isinstance(param, str) else param.get('link', '')
-    
+
     @property
     def _rank(self):
         if self.type in ('table', 'heading'):
@@ -314,25 +322,27 @@ class Tag:
         }
 
     def decode_param(self, options):
-        return ''.join(utils.alternate_yield([_text, self._decode], self.param.split('$'), *options))
+        return ''.join(utils.alternate_yield([_text, self._decode],
+                        self.param.split('$'), *options))
 
     def decode_link(self, text, middle_mouse=False):
-        return ''.join(utils.alternate_yield([_text, self._decode], self.link.split('$'), text, middle_mouse=middle_mouse))
+        return ''.join(utils.alternate_yield([_text, self._decode],
+            self.link.split('$'), text, middle_mouse=middle_mouse))
 
-    def _string_replace(self, options, string):
-        options = [options] if isinstance(options, str) else options
-        return ''.join(utils.alternate_yield(
-            [_text, self._decode_param], string.split('$'), *options))
+    # APPARENTLY OBSOLETE function
+    # def _string_replace(self, options, string):
+    #     options = [options] if isinstance(options, str) else options
+    #     return ''.join(utils.alternate_yield(
+    #         [_text, self._decode_param], string.split('$'), *options))
 
-    def _decode(self, param, obj, components=None, html=None, page=None, middle_mouse=False):
+    def _decode(self, param, obj, node=None, page=None, middle_mouse=False):
         text = obj if isinstance(obj, str) else obj.stringify(skip='error')
         dictionary, param = self._extract('dictionary', param)
         grammar, param = self._extract('grammar', param)
-        param, arg = utils.try_split(param, ':')
+        param, _arg = utils.try_split(param, ':')
         match param:
             case 'node':
-                value = ''.join([html(elt, components)
-                                for elt in obj]) if html and components else ''
+                value = node
             case 'text':
                 value = text
             case 'lookup':

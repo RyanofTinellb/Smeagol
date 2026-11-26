@@ -25,7 +25,8 @@ from smeagol.widgets.styles.tag import Tag
 
 
 class Style(Tag):
-    def __init__(self, name, tags: dict = None, default_style: Self = None, links: dict = None, copy=False):
+    def __init__(self, name, tags: dict = None, default_style: Self = None,
+                links: dict = None, copy=False):
         tags = tags or {}
         try:
             self.props = tags.pop('props', {})
