@@ -34,7 +34,7 @@ class TemplateStore:
             contents = self._get_from('special', item)
             self._contents.update(site, contents)
             try:
-                yield item, self.main.html()
+                yield item, self.main.html
             except KeyError as e:
                 raise KeyError(f'Unable to save {item}') from e
 
@@ -106,7 +106,7 @@ class TemplateStore:
 
     def html(self, entry):
         self._contents.update(entry, self.entry)
-        return self.main.html()
+        return self.main.html
 
     @property
     def items(self):

@@ -72,7 +72,7 @@ class Template:
                     raise AttributeError(f"'{name}' object has no attribute '{attr}'") from e
         return value
 
-    # @property
+    @property
     def html(self):
         html = ''.join([self._html(elt, self.components) for elt in self.text])
         html += ''.join(reversed(self.hierarchy))
@@ -80,6 +80,8 @@ class Template:
                       r'<span class="self-link">\1</span>', html)
 
     def _html(self, obj, components=None):
+        if isinstance(obj, Node) and obj.name == 'internal@x-tlb-hl':
+            pass
         components = components or Components()
         if isinstance(obj, str):
             return self.string(obj, components)
@@ -131,13 +133,14 @@ class Template:
         #     obj.name, '@')) if tag.language else (None, None)
         node = Node()
         items = [obj, components, self._html, self.templates.page]
+        start = self._html('', components)
         try:
             node.add(tag.decode_param(items))
         except (IndexError, ValueError):  # usually a broken link
-            return self._html(obj.other_child, components)
+            return start + self._html(obj.other_child, components)
         except TypeError as e:
             raise TypeError(obj, tag.param) from e
-        return self.types(tag)(node, components, tag)
+        return start + self.types(tag)(node, components, tag)
 
     def data(self, obj: Node, components: Components, *_tag):
         match obj.first_child:
@@ -250,7 +253,7 @@ class Template:
         try:
             if name == 'mini-nav':
                 pass # break
-            return template.html()
+            return template.html
         except KeyError as e:
             raise KeyError(f'Template {name} is missing a tag') from e
 
@@ -275,7 +278,7 @@ class Template:
         styles = self.templates.styles
         template = type(self)(text, title, styles, self.templates, components)
         try:
-            return template.html()
+            return template.html
         except KeyError as e:
             raise KeyError(f'Unable to generate html from entry <{
                            self.templates.page.name}>') from e

@@ -12,9 +12,10 @@ properties:
     end (str): the tag placed at the end of a line </p>
     pipe (str): what to replace the pipe "|" character with within an element marked with this tag.
     language (str): a template where '%l' will be replaced with the appropriate language code.
-        e.g.: ' lang="x-tlb-%l"'
+        e.g.: ' lang="%l"'
     param (str): text to be replaced by selected text or modifications thereof.
     category (str): determines where to look up text if param contains "lookup".
+    cat(str): category for styles menu
     ---------
     key (str): [see below <keys: on>]
     ----
@@ -177,6 +178,8 @@ class Tag:
                 value = ''
             case 'sep' | 'prequel' | 'sequel' | 'category':
                 value = ''
+            case 'cat':
+                value = self._cat
             case 'pipe':
                 value = '">' if self.type in ('anchor', 'heading') else '|'
             case 'block':
@@ -208,6 +211,21 @@ class Tag:
         tags = self.tags.copy()
         tags.update({'open': open_, 'close': close})
         return type(self)(self.name, tags, self.links, copy=True)
+
+    @property
+    def _cat(self):
+        match self.type:
+            case 'heading' | 'table' | 'div' | 'span' | 'interlinear':
+                return self.type
+            case 'anchor':
+                return 'link'
+            case 'ol' | 'ul':
+                return 'list'
+            case '':
+                return 'format'
+        if self.elt_ == 'summary':
+            return 'details'
+        return self.elt_ or 'default'
 
     @property
     def key(self):

@@ -1,8 +1,7 @@
 import tkinter as tk
 from smeagol.utilities import utils
 from smeagol.widgets.textbox.base_textbox import BaseTextbox
-from smeagol.utilities.types import Styles, Style
-
+from smeagol.utilities.types import Style
 from smeagol.conversion.text_tree.text_tree import TextTree
 
 
@@ -127,20 +126,28 @@ class StyledTextbox(BaseTextbox):
             self._configure_default_style()
         if menu:
             menu.delete(0, menu.index('end'))
+            menu.submenus = {}
         self.off_keys.clear()
         for style in self.styles:
             self._configure_tag(style)
             self._configure_styles_menu(menu, style)
+        if menu:
+            for name, submenu in sorted(menu.submenus.items()):
+                menu.add_cascade(menu=submenu, label=name)
 
     def _configure_styles_menu(self, menu, style):
-        if not menu:
+        if not menu or style.name == 'default':
             return
         var = self.styles_menu.setdefault(style.name, tk.IntVar())
+        submenu = menu.submenus.get(style.cat, None)
+        if not submenu:
+            submenu = tk.Menu(menu, tearoff=0)
+            menu.submenus[style.cat] = submenu
         key = ('ctrl+' + style.key if style.key else '').replace('KeyPress-', ''
                                                                  ).replace('Alt-', 'alt+')
-        menu.add_checkbutton(label=style.name + 10 * ' ' + key,
-                             variable=var,
-                             command=self.style_changer(style))
+        submenu.add_checkbutton(label=style.name + 10 * ' ' + key,
+                                variable=var,
+                                command=self.style_changer(style))
 
     def _configure_default_style(self):
         if not self.styles:
