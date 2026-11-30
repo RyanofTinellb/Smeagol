@@ -1,6 +1,6 @@
 from smeagol.utilities.subsetdict import SubsetDict
 
-class Interlinear(SubsetDict):
+class Inner(SubsetDict):
     def __bool__(self):
         return bool(self.values)
 

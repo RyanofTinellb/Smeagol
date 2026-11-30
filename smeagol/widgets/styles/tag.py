@@ -87,6 +87,10 @@ types:
         div -- eg: <div class="flex">
             open: <div class="name">
             close: </div>
+        wrap -- wraps space-separated elements in inner tags
+            open: <div class="name">
+            close: </div>
+        
     replacement:
         error -- eg: <error><a href="http://www.tinellb.com">↑ Back to Main</a></error>
                             -- should only be displayed if an expected error occurred.
@@ -105,7 +109,7 @@ import re
 
 from smeagol.utilities import utils
 from smeagol.widgets.styles.hierarchy import Hierarchy
-from smeagol.widgets.styles.interlinear import Interlinear
+from smeagol.widgets.styles.inner import Inner
 
 
 def increment_opener(string, level):
@@ -151,7 +155,7 @@ class Tag:
     def __init__(self, name, tags=None, links: dict = None, copy=False):
         self.tags = {'type': tags} if isinstance(tags, str) else (tags or {})
         self.hierarchy = Hierarchy(self.tags.pop('hierarchy', {}))
-        self.interlinear = Interlinear(self.tags.pop('interlinear', {}))
+        self.inner = Inner(self.tags.pop('inner', {}))
         self.name = name
         self.attributes = decode(self.type, name)
         self.language_code = ''
@@ -184,7 +188,7 @@ class Tag:
                 value = '">' if self.type in ('anchor', 'heading') else '|'
             case 'block':
                 value = self.type in {
-                    'block', 'line', 'div', 'heading', 'table', 'ol', 'ul'}
+                    'block', 'line', 'div', 'heading', 'table', 'ol', 'ul', 'wrap'}
             case 'open':
                 value = self.prequel + self._open
             case 'close':
@@ -217,7 +221,7 @@ class Tag:
         match self.type:
             case 'heading' | 'table' | 'div' | 'span' | 'interlinear':
                 return self.type
-            case 'anchor':
+            case 'anchor' | 'link':
                 return 'link'
             case 'ol' | 'ul':
                 return 'list'
@@ -230,6 +234,7 @@ class Tag:
     @property
     def key(self):
         key = self.tags.get('key') or self.tags.get('keys', {}).get('on', '')
+        key = key.replace('alt', 'Alt') if isinstance(key, str) else key
         if isinstance(key, int):
             return f'KeyPress-{key}'
         return key

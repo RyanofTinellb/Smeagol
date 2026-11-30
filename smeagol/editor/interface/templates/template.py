@@ -112,20 +112,21 @@ class Template:
             return self.replace_param(obj, components, tag)
         return self.types(tag)(obj, components, tag)
 
-    def interlinear(self, obj, components, tag):
+    def wrap(self, obj, components, tag):
         number_of_lines = 0
         text = []
-        self.started.update(tag.start)
+        self.started.update(' ')
         for elt in obj:
             if isinstance(elt, str):
                 number_of_lines += elt.endswith('\n')
-                elt = elt.replace('\n', ' ')
+                elt = elt.replace('\n', ' ').replace(' + ', '&space;+&space;')
             text.extend(utils.intersperse('***', elt.split(' ')))
         number_of_lines += 1
         html = ''.join([self._html(elt, components) for elt in text])
-        text = [f'{tag.interlinear.start}{elt}{tag.interlinear.end}' for elt in html.split('***')]
+        text = [f'{tag.inner.start}{elt}{tag.inner.end}' for elt in html.split('***')]
         zipped = zip(*batched(text, len(text) // number_of_lines))
         text = ''.join([tag.start + ''.join(e) + tag.end for e in zipped])
+        text = text.replace('&space;', ' ')
         return f'{tag.open}{text}{tag.close}'
 
     def replace_param(self, obj, components, tag):
@@ -176,6 +177,7 @@ class Template:
         return function
 
     def repeat(self, obj, components, _tag):
+        components.wholepage = True
         try:
             return ''.join([self._repeat(entry, obj, components)
                             for entry in self.templates.page.hierarchy])
