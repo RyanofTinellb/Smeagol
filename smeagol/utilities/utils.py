@@ -274,6 +274,12 @@ def format_date(date, str_format):
     return str(DateFormatter(date, str_format))
 
 
+def contrasting_colour(colour):
+    rgb = [int(x, 16) for x in colour[1:]]
+    luma = 17 * ((0.2126 * rgb[0]) + (0.7152 * rgb[1]) + (0.0722 * rgb[2]))
+    return '#000' if luma >= 165 else '#fff'
+
+
 @dataclass
 class Clipboard:
     text: str = ''

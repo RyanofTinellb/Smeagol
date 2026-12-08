@@ -9,10 +9,11 @@ from smeagol.widgets.tabs.tab import Tab
 class BaseTabs(ttk.Notebook):
     '''Keeps track of tabs and assigns Interfaces to them'''
 
-    def __init__(self, parent, textbox_commands, displays: Sidebar, title):
+    def __init__(self, parent, textbox_commands, displays: Sidebar, title, scrollbar):
         super().__init__(parent)
         self.styles_menu = None
         self.displays = displays
+        self.scrollbar = scrollbar
         self.change_title = title
         self.add_commands(self.commands)
         self.textbox_commands = textbox_commands + self._textbox_commands
@@ -105,6 +106,8 @@ class BaseTabs(ttk.Notebook):
         return 'break'
 
     def change(self, _event):
+        self.textbox['yscrollcommand']=self.scrollbar.set
+        self.scrollbar.config(command=self.textbox.yview)
         self.update_displays()
         self.textbox.get_styles_from_cursor()
         # self.go_to_headings()

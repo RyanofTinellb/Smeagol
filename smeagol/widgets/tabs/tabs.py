@@ -1,8 +1,9 @@
+from typing import Optional
+
 from smeagol.utilities import utils
 from smeagol.widgets.tabs.base_tabs import BaseTabs
 from smeagol.editor.interface.interfaces import Interfaces
 from smeagol.utilities.types import Page
-from typing import Optional
 
 
 class Tabs(BaseTabs):

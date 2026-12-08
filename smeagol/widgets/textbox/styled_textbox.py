@@ -79,6 +79,10 @@ class StyledTextbox(BaseTextbox):
         self.configure_tags()
         tags = [tag for tag in self._get_tags(
             mark, offset, override) if tag != 'sel']
+        background = self.styles['default'].props.get('background', '#fff')
+        for tag in tags:
+            background = background or self.styles[tag].props.get('background', '')
+        self.config(insertbackground=utils.contrasting_colour(background))
         self.ime = self.invoke_ime(tags)
         self.styles.update(tags, self.styles_menu)
         self.update_displays()
